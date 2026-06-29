@@ -1,0 +1,342 @@
+'use strict';
+
+const express = require('express');
+const router = express.Router();
+const path = require('node:path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const multer = require('multer');
+const bcrypt = require('bcryptjs');
+const { db, getSettings, setSetting } = require('../db/database');
+const { requireAuth, redirectIfAuthed } = require('../middleware/auth');
+
+// --- File uploads -----------------------------------------------------------
+const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safe = crypto.randomBytes(8).toString('hex');
+    cb(null, `${Date.now()}-${safe}${ext}`);
+  },
+});
+const allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'];
+const upload = multer({
+  storage,
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, allowed.includes(ext));
+  },
+});
+
+const webPath = (file) => (file ? '/uploads/' + file.filename : null);
+
+// --- Shared view data -------------------------------------------------------
+router.use((req, res, next) => {
+  res.locals.settings = getSettings();
+  res.locals.user = req.session.user || null;
+  res.locals.currentPath = req.path;
+  res.locals.flash = req.session.flash || null;
+  delete req.session.flash;
+  try {
+    res.locals.newCount = db
+      .prepare("SELECT COUNT(*) c FROM appointments WHERE status = 'new'")
+      .get().c;
+  } catch (_) {
+    res.locals.newCount = 0;
+  }
+  next();
+});
+
+function flash(req, type, msg) {
+  req.session.flash = { type, msg };
+}
+
+// ===========================================================================
+// Auth
+// ===========================================================================
+router.get('/login', redirectIfAuthed, (req, res) => {
+  res.render('admin/login', { title: 'Admin Login', error: null, layout: false });
+});
+
+router.post('/login', redirectIfAuthed, (req, res) => {
+  const { username, password } = req.body;
+  const user = db
+    .prepare('SELECT * FROM admin_users WHERE username = ?')
+    .get(String(username || '').trim());
+  if (!user || !bcrypt.compareSync(String(password || ''), user.password_hash)) {
+    return res.render('admin/login', {
+      title: 'Admin Login',
+      error: 'Incorrect username or password.',
+      layout: false,
+    });
+  }
+  req.session.userId = user.id;
+  req.session.user = { id: user.id, username: user.username, name: user.name };
+  res.redirect('/admin');
+});
+
+router.get('/logout', (req, res) => {
+  req.session.destroy(() => res.redirect('/admin/login'));
+});
+
+// Everything below requires login
+router.use(requireAuth);
+
+// ===========================================================================
+// Dashboard
+// ===========================================================================
+router.get('/', (req, res) => {
+  const stats = {
+    services: db.prepare('SELECT COUNT(*) c FROM services').get().c,
+    doctors: db.prepare('SELECT COUNT(*) c FROM doctors').get().c,
+    gallery: db.prepare('SELECT COUNT(*) c FROM gallery').get().c,
+    testimonials: db.prepare('SELECT COUNT(*) c FROM testimonials').get().c,
+    appointments: db.prepare('SELECT COUNT(*) c FROM appointments').get().c,
+    newAppointments: db
+      .prepare("SELECT COUNT(*) c FROM appointments WHERE status = 'new'")
+      .get().c,
+  };
+  const recent = db
+    .prepare('SELECT * FROM appointments ORDER BY datetime(created_at) DESC LIMIT 5')
+    .all();
+  res.render('admin/dashboard', { title: 'Dashboard', page: 'dashboard', stats, recent });
+});
+
+// ===========================================================================
+// Settings (edit everything: name, contact, hours, hero, about, etc.)
+// ===========================================================================
+router.get('/settings', (req, res) => {
+  res.render('admin/settings', { title: 'Site Settings', page: 'settings' });
+});
+
+router.post('/settings', (req, res) => {
+  for (const [key, value] of Object.entries(req.body)) {
+    setSetting(key, value);
+  }
+  flash(req, 'success', 'Site settings saved.');
+  res.redirect('/admin/settings');
+});
+
+// ===========================================================================
+// Services
+// ===========================================================================
+router.get('/services', (req, res) => {
+  const services = db.prepare('SELECT * FROM services ORDER BY sort_order, id').all();
+  res.render('admin/services', { title: 'Treatments', page: 'services', services });
+});
+
+router.post('/services', upload.single('image'), (req, res) => {
+  const { title, summary, description, icon, sort_order, is_active } = req.body;
+  db.prepare(
+    `INSERT INTO services (title, summary, description, icon, image, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    title, summary || '', description || '', icon || '',
+    webPath(req.file), Number(sort_order) || 0, is_active ? 1 : 0
+  );
+  flash(req, 'success', 'Treatment added.');
+  res.redirect('/admin/services');
+});
+
+router.post('/services/:id', upload.single('image'), (req, res) => {
+  const { title, summary, description, icon, sort_order, is_active, existing_image } = req.body;
+  db.prepare(
+    `UPDATE services SET title=?, summary=?, description=?, icon=?, image=?, sort_order=?, is_active=?
+     WHERE id=?`
+  ).run(
+    title, summary || '', description || '', icon || '',
+    req.file ? webPath(req.file) : existing_image || null,
+    Number(sort_order) || 0, is_active ? 1 : 0, req.params.id
+  );
+  flash(req, 'success', 'Treatment updated.');
+  res.redirect('/admin/services');
+});
+
+router.post('/services/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM services WHERE id=?').run(req.params.id);
+  flash(req, 'success', 'Treatment deleted.');
+  res.redirect('/admin/services');
+});
+
+// ===========================================================================
+// Doctors
+// ===========================================================================
+router.get('/doctors', (req, res) => {
+  const doctors = db.prepare('SELECT * FROM doctors ORDER BY sort_order, id').all();
+  res.render('admin/doctors', { title: 'Doctors', page: 'doctors', doctors });
+});
+
+router.post('/doctors', upload.single('image'), (req, res) => {
+  const { name, qualification, specialization, bio, sort_order, is_active } = req.body;
+  db.prepare(
+    `INSERT INTO doctors (name, qualification, specialization, bio, image, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    name, qualification || '', specialization || '', bio || '',
+    webPath(req.file), Number(sort_order) || 0, is_active ? 1 : 0
+  );
+  flash(req, 'success', 'Doctor added.');
+  res.redirect('/admin/doctors');
+});
+
+router.post('/doctors/:id', upload.single('image'), (req, res) => {
+  const { name, qualification, specialization, bio, sort_order, is_active, existing_image } = req.body;
+  db.prepare(
+    `UPDATE doctors SET name=?, qualification=?, specialization=?, bio=?, image=?, sort_order=?, is_active=?
+     WHERE id=?`
+  ).run(
+    name, qualification || '', specialization || '', bio || '',
+    req.file ? webPath(req.file) : existing_image || null,
+    Number(sort_order) || 0, is_active ? 1 : 0, req.params.id
+  );
+  flash(req, 'success', 'Doctor updated.');
+  res.redirect('/admin/doctors');
+});
+
+router.post('/doctors/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM doctors WHERE id=?').run(req.params.id);
+  flash(req, 'success', 'Doctor deleted.');
+  res.redirect('/admin/doctors');
+});
+
+// ===========================================================================
+// Gallery
+// ===========================================================================
+router.get('/gallery', (req, res) => {
+  const gallery = db.prepare('SELECT * FROM gallery ORDER BY sort_order, id').all();
+  res.render('admin/gallery', { title: 'Gallery', page: 'gallery', gallery });
+});
+
+router.post('/gallery', upload.array('images', 12), (req, res) => {
+  const files = req.files || [];
+  if (files.length === 0) {
+    flash(req, 'error', 'Please choose at least one image.');
+    return res.redirect('/admin/gallery');
+  }
+  const ins = db.prepare('INSERT INTO gallery (title, image, sort_order) VALUES (?, ?, ?)');
+  files.forEach((f) => ins.run(req.body.title || '', webPath(f), 0));
+  flash(req, 'success', `${files.length} image(s) added to the gallery.`);
+  res.redirect('/admin/gallery');
+});
+
+router.post('/gallery/:id/delete', (req, res) => {
+  const row = db.prepare('SELECT image FROM gallery WHERE id=?').get(req.params.id);
+  if (row && row.image) {
+    const abs = path.join(__dirname, '..', 'public', row.image);
+    fs.promises.unlink(abs).catch(() => {});
+  }
+  db.prepare('DELETE FROM gallery WHERE id=?').run(req.params.id);
+  flash(req, 'success', 'Image removed.');
+  res.redirect('/admin/gallery');
+});
+
+// ===========================================================================
+// Testimonials
+// ===========================================================================
+router.get('/testimonials', (req, res) => {
+  const testimonials = db.prepare('SELECT * FROM testimonials ORDER BY sort_order, id').all();
+  res.render('admin/testimonials', { title: 'Reviews', page: 'testimonials', testimonials });
+});
+
+router.post('/testimonials', (req, res) => {
+  const { name, location, rating, text, sort_order, is_active } = req.body;
+  db.prepare(
+    `INSERT INTO testimonials (name, location, rating, text, sort_order, is_active)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(name, location || '', Number(rating) || 5, text || '', Number(sort_order) || 0, is_active ? 1 : 0);
+  flash(req, 'success', 'Review added.');
+  res.redirect('/admin/testimonials');
+});
+
+router.post('/testimonials/:id', (req, res) => {
+  const { name, location, rating, text, sort_order, is_active } = req.body;
+  db.prepare(
+    `UPDATE testimonials SET name=?, location=?, rating=?, text=?, sort_order=?, is_active=? WHERE id=?`
+  ).run(name, location || '', Number(rating) || 5, text || '', Number(sort_order) || 0, is_active ? 1 : 0, req.params.id);
+  flash(req, 'success', 'Review updated.');
+  res.redirect('/admin/testimonials');
+});
+
+router.post('/testimonials/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM testimonials WHERE id=?').run(req.params.id);
+  flash(req, 'success', 'Review deleted.');
+  res.redirect('/admin/testimonials');
+});
+
+// ===========================================================================
+// Appointments / enquiries
+// ===========================================================================
+router.get('/appointments', (req, res) => {
+  const filter = req.query.status || 'all';
+  let rows;
+  if (filter === 'all') {
+    rows = db.prepare('SELECT * FROM appointments ORDER BY datetime(created_at) DESC').all();
+  } else {
+    rows = db
+      .prepare('SELECT * FROM appointments WHERE status=? ORDER BY datetime(created_at) DESC')
+      .all(filter);
+  }
+  res.render('admin/appointments', {
+    title: 'Appointment Requests',
+    page: 'appointments',
+    appointments: rows,
+    filter,
+  });
+});
+
+router.post('/appointments/:id/status', (req, res) => {
+  db.prepare('UPDATE appointments SET status=? WHERE id=?').run(req.body.status, req.params.id);
+  flash(req, 'success', 'Status updated.');
+  res.redirect('/admin/appointments' + (req.body.from ? '?status=' + req.body.from : ''));
+});
+
+router.post('/appointments/:id/delete', (req, res) => {
+  db.prepare('DELETE FROM appointments WHERE id=?').run(req.params.id);
+  flash(req, 'success', 'Request deleted.');
+  res.redirect('/admin/appointments');
+});
+
+// ===========================================================================
+// Account / password
+// ===========================================================================
+router.get('/account', (req, res) => {
+  res.render('admin/account', { title: 'My Account', page: 'account' });
+});
+
+router.post('/account', (req, res) => {
+  const { name, username, current_password, new_password, confirm_password } = req.body;
+  const user = db.prepare('SELECT * FROM admin_users WHERE id=?').get(req.session.userId);
+
+  if (new_password) {
+    if (!bcrypt.compareSync(String(current_password || ''), user.password_hash)) {
+      flash(req, 'error', 'Your current password is incorrect.');
+      return res.redirect('/admin/account');
+    }
+    if (new_password !== confirm_password) {
+      flash(req, 'error', 'New passwords do not match.');
+      return res.redirect('/admin/account');
+    }
+    db.prepare('UPDATE admin_users SET password_hash=? WHERE id=?')
+      .run(bcrypt.hashSync(String(new_password), 10), user.id);
+  }
+
+  db.prepare('UPDATE admin_users SET name=?, username=? WHERE id=?')
+    .run(name || user.name, (username || user.username).trim(), user.id);
+  req.session.user = { id: user.id, username: (username || user.username).trim(), name: name || user.name };
+
+  flash(req, 'success', 'Account updated.');
+  res.redirect('/admin/account');
+});
+
+// Multer / generic error handler for this router
+router.use((err, req, res, next) => {
+  console.error(err);
+  flash(req, 'error', err.message || 'Something went wrong.');
+  res.redirect('back');
+});
+
+module.exports = router;

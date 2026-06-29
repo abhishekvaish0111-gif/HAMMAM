@@ -1,0 +1,63 @@
+<%- include('partials/top') %>
+<%
+  var tabs = [['all','All'],['new','New'],['contacted','Contacted'],['done','Done']];
+%>
+
+<div class="panel">
+  <div class="panel-head">
+    <h2>Appointment requests</h2>
+    <div style="display:flex; gap:.4rem; flex-wrap:wrap;">
+      <% tabs.forEach(function (t) { %>
+        <a class="btn btn-sm <%= filter === t[0] ? 'btn-primary' : 'btn-ghost' %>" href="/admin/appointments?status=<%= t[0] %>"><%= t[1] %></a>
+      <% }) %>
+    </div>
+  </div>
+
+  <% if (appointments.length === 0) { %>
+    <div class="empty">No requests in this view yet.</div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Patient</th><th>Contact</th><th>Treatment</th><th>Preferred date</th>
+            <th>Message</th><th>Received</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% appointments.forEach(function (a) { %>
+            <tr>
+              <td><b><%= a.name %></b></td>
+              <td>
+                <a href="tel:<%= a.phone %>"><%= a.phone %></a>
+                <% if (a.email) { %><br /><a href="mailto:<%= a.email %>"><small><%= a.email %></small></a><% } %>
+              </td>
+              <td><%= a.service || '—' %></td>
+              <td><%= a.preferred_date || '—' %></td>
+              <td style="max-width:220px"><small><%= a.message || '—' %></small></td>
+              <td><small class="muted"><%= new Date(a.created_at).toLocaleString('en-IN') %></small></td>
+              <td><span class="tag tag-<%= a.status %>"><%= a.status %></span></td>
+              <td>
+                <div class="row-actions">
+                  <form method="POST" action="/admin/appointments/<%= a.id %>/status">
+                    <input type="hidden" name="from" value="<%= filter %>" />
+                    <select name="status" onchange="this.form.submit()" class="btn-sm" style="padding:.3rem .5rem; border-radius:7px; border:1.5px solid var(--line);">
+                      <option value="new" <%= a.status === 'new' ? 'selected' : '' %>>New</option>
+                      <option value="contacted" <%= a.status === 'contacted' ? 'selected' : '' %>>Contacted</option>
+                      <option value="done" <%= a.status === 'done' ? 'selected' : '' %>>Done</option>
+                    </select>
+                  </form>
+                  <form method="POST" action="/admin/appointments/<%= a.id %>/delete" data-confirm="Delete this request?">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/bottom') %>

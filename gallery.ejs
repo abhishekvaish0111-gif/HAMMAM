@@ -1,0 +1,49 @@
+<!-- Top contact bar -->
+<div class="topbar">
+  <div class="wrap">
+    <div class="topbar-info">
+      <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <a href="tel:<%= settings.phone_primary.replace(/\s/g,'') %>"><%= settings.phone_primary %></a></span>
+      <span class="hide-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>
+        <a href="mailto:<%= settings.email %>"><%= settings.email %></a></span>
+      <span class="hide-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <%= settings.hours_weekday %></span>
+    </div>
+    <div class="topbar-social">
+      <% if (settings.facebook) { %><a href="<%= settings.facebook %>" target="_blank" rel="noopener" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M14 9h3V6h-3a4 4 0 0 0-4 4v2H7v3h3v7h3v-7h2.5l.5-3H13v-2a1 1 0 0 1 1-1z"/></svg></a><% } %>
+      <% if (settings.instagram) { %><a href="<%= settings.instagram %>" target="_blank" rel="noopener" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a><% } %>
+      <% if (settings.youtube) { %><a href="<%= settings.youtube %>" target="_blank" rel="noopener" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.5 12 5.5 12 5.5s-6 0-7.9.6A3 3 0 0 0 2 8.2 31 31 0 0 0 1.5 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.6 7.9.6 7.9.6s6 0 7.9-.6a3 3 0 0 0 2.1-2.1c.4-1.3.5-3.8.5-3.8s0-2.5-.5-3.8zM10 15V9l5 3z"/></svg></a><% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Main header -->
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <span class="brand-seal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2c1.5 3 4 4.5 4 8a4 4 0 0 1-8 0c0-3.5 2.5-5 4-8z"/><path d="M12 14v8M8 18c0 0 1.5-1 4-1s4 1 4 1"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name"><%= settings.site_name %><sup><%= settings.site_name_suffix || '' %></sup></span>
+        <span class="brand-sub">Est. <%= settings.established_year %> · <%= settings.city %></span>
+      </span>
+    </a>
+
+    <nav class="nav" id="nav">
+      <a href="/" class="<%= page==='home'?'active':'' %>">Home</a>
+      <a href="/about" class="<%= page==='about'?'active':'' %>">About</a>
+      <a href="/services" class="<%= page==='services'?'active':'' %>">Treatments</a>
+      <a href="/doctors" class="<%= page==='doctors'?'active':'' %>">Doctors</a>
+      <a href="/gallery" class="<%= page==='gallery'?'active':'' %>">Gallery</a>
+      <a href="/contact" class="<%= page==='contact'?'active':'' %>">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="/contact#book" class="btn btn-primary">Book appointment</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>

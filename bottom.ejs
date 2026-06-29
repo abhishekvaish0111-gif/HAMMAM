@@ -1,0 +1,97 @@
+'use strict';
+
+const express = require('express');
+const router = express.Router();
+const { db, getSettings } = require('../db/database');
+
+// Make settings available to every public view
+router.use((req, res, next) => {
+  res.locals.settings = getSettings();
+  res.locals.currentPath = req.path;
+  res.locals.year = new Date().getFullYear();
+  next();
+});
+
+const activeServices = () =>
+  db.prepare('SELECT * FROM services WHERE is_active = 1 ORDER BY sort_order, id').all();
+const activeDoctors = () =>
+  db.prepare('SELECT * FROM doctors WHERE is_active = 1 ORDER BY sort_order, id').all();
+const activeTestimonials = () =>
+  db.prepare('SELECT * FROM testimonials WHERE is_active = 1 ORDER BY sort_order, id').all();
+const galleryItems = () =>
+  db.prepare('SELECT * FROM gallery ORDER BY sort_order, id').all();
+
+router.get('/', (req, res) => {
+  res.render('public/home', {
+    page: 'home',
+    title: res.locals.settings.site_name,
+    services: activeServices().slice(0, 6),
+    doctors: activeDoctors().slice(0, 3),
+    testimonials: activeTestimonials().slice(0, 3),
+    gallery: galleryItems().slice(0, 6),
+  });
+});
+
+router.get('/about', (req, res) => {
+  res.render('public/about', {
+    page: 'about',
+    title: 'About Us',
+    doctors: activeDoctors(),
+  });
+});
+
+router.get('/services', (req, res) => {
+  res.render('public/services', {
+    page: 'services',
+    title: 'Our Treatments',
+    services: activeServices(),
+  });
+});
+
+router.get('/doctors', (req, res) => {
+  res.render('public/doctors', {
+    page: 'doctors',
+    title: 'Our Doctors',
+    doctors: activeDoctors(),
+  });
+});
+
+router.get('/gallery', (req, res) => {
+  res.render('public/gallery', {
+    page: 'gallery',
+    title: 'Gallery',
+    gallery: galleryItems(),
+  });
+});
+
+router.get('/contact', (req, res) => {
+  res.render('public/contact', {
+    page: 'contact',
+    title: 'Contact & Appointments',
+    services: activeServices(),
+    sent: req.query.sent === '1',
+    error: req.query.error === '1',
+  });
+});
+
+// Appointment / enquiry submission
+router.post('/appointment', (req, res) => {
+  const { name, phone, email, service, preferred_date, message } = req.body;
+  if (!name || !phone) {
+    return res.redirect('/contact?error=1#book');
+  }
+  db.prepare(
+    `INSERT INTO appointments (name, phone, email, service, preferred_date, message)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(
+    String(name).trim(),
+    String(phone).trim(),
+    (email || '').trim(),
+    (service || '').trim(),
+    (preferred_date || '').trim(),
+    (message || '').trim()
+  );
+  res.redirect('/contact?sent=1#book');
+});
+
+module.exports = router;

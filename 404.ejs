@@ -1,0 +1,192 @@
+<%- include('partials/top') %>
+
+<form method="POST" action="/admin/settings">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Site information</h2>
+      <button type="submit" class="btn btn-primary">Save all changes</button>
+    </div>
+    <p class="muted" style="margin-top:-.4rem">Everything you edit here updates your live website instantly. Scroll down for hero text, the about section, contact details and more.</p>
+
+    <div class="section-label">Clinic identity</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Clinic name</label>
+        <input type="text" name="site_name" value="<%= settings.site_name %>" />
+      </div>
+      <div class="field">
+        <label>Name suffix <span class="hint">(e.g. ® symbol)</span></label>
+        <input type="text" name="site_name_suffix" value="<%= settings.site_name_suffix %>" />
+      </div>
+      <div class="field">
+        <label>Name in Hindi</label>
+        <input type="text" name="site_name_hindi" value="<%= settings.site_name_hindi %>" />
+      </div>
+      <div class="field">
+        <label>Tagline</label>
+        <input type="text" name="tagline" value="<%= settings.tagline %>" />
+      </div>
+      <div class="field">
+        <label>Established year</label>
+        <input type="text" name="established_year" value="<%= settings.established_year %>" />
+      </div>
+    </div>
+
+    <div class="section-label">Phone &amp; contact</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Primary phone</label>
+        <input type="text" name="phone_primary" value="<%= settings.phone_primary %>" />
+      </div>
+      <div class="field">
+        <label>Second phone</label>
+        <input type="text" name="phone_secondary" value="<%= settings.phone_secondary %>" />
+      </div>
+      <div class="field">
+        <label>Third phone</label>
+        <input type="text" name="phone_tertiary" value="<%= settings.phone_tertiary %>" />
+      </div>
+      <div class="field">
+        <label>WhatsApp number <span class="hint">(with country code, no +, e.g. 919415216866)</span></label>
+        <input type="text" name="whatsapp" value="<%= settings.whatsapp %>" />
+      </div>
+      <div class="field full">
+        <label>Email address</label>
+        <input type="email" name="email" value="<%= settings.email %>" />
+      </div>
+    </div>
+
+    <div class="section-label">Address &amp; map</div>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Street address</label>
+        <input type="text" name="address" value="<%= settings.address %>" />
+      </div>
+      <div class="field">
+        <label>City</label>
+        <input type="text" name="city" value="<%= settings.city %>" />
+      </div>
+      <div class="field">
+        <label>State</label>
+        <input type="text" name="state" value="<%= settings.state %>" />
+      </div>
+      <div class="field">
+        <label>Pincode</label>
+        <input type="text" name="pincode" value="<%= settings.pincode %>" />
+      </div>
+      <div class="field full">
+        <label>Google Maps embed URL <span class="hint">(the link inside the map's "Embed a map" iframe src)</span></label>
+        <input type="text" name="map_embed" value="<%= settings.map_embed %>" />
+      </div>
+    </div>
+
+    <div class="section-label">Opening hours</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Weekday hours</label>
+        <input type="text" name="hours_weekday" value="<%= settings.hours_weekday %>" />
+      </div>
+      <div class="field">
+        <label>Sunday hours</label>
+        <input type="text" name="hours_sunday" value="<%= settings.hours_sunday %>" />
+      </div>
+      <div class="field full">
+        <label>Hours note</label>
+        <input type="text" name="hours_note" value="<%= settings.hours_note %>" />
+      </div>
+    </div>
+
+    <div class="section-label">Social &amp; reviews</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Facebook URL</label>
+        <input type="text" name="facebook" value="<%= settings.facebook %>" />
+      </div>
+      <div class="field">
+        <label>Instagram URL</label>
+        <input type="text" name="instagram" value="<%= settings.instagram %>" />
+      </div>
+      <div class="field">
+        <label>YouTube URL</label>
+        <input type="text" name="youtube" value="<%= settings.youtube %>" />
+      </div>
+      <div class="field">
+        <label>Google profile URL</label>
+        <input type="text" name="google_profile_url" value="<%= settings.google_profile_url %>" />
+      </div>
+      <div class="field">
+        <label>Google rating</label>
+        <input type="text" name="google_rating" value="<%= settings.google_rating %>" />
+      </div>
+      <div class="field">
+        <label>Google reviews count</label>
+        <input type="text" name="google_reviews_count" value="<%= settings.google_reviews_count %>" />
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Homepage hero</h2></div>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Eyebrow text <span class="hint">(small line above the big heading)</span></label>
+        <input type="text" name="hero_eyebrow" value="<%= settings.hero_eyebrow %>" />
+      </div>
+      <div class="field full">
+        <label>Main heading</label>
+        <input type="text" name="hero_title" value="<%= settings.hero_title %>" />
+      </div>
+      <div class="field full">
+        <label>Sub-heading</label>
+        <textarea name="hero_subtitle"><%= settings.hero_subtitle %></textarea>
+      </div>
+      <div class="field">
+        <label>Button text</label>
+        <input type="text" name="hero_cta" value="<%= settings.hero_cta %>" />
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>About section</h2></div>
+    <div class="form-grid">
+      <div class="field full">
+        <label>About heading</label>
+        <input type="text" name="about_title" value="<%= settings.about_title %>" />
+      </div>
+      <div class="field full">
+        <label>About paragraph 1</label>
+        <textarea name="about_text"><%= settings.about_text %></textarea>
+      </div>
+      <div class="field full">
+        <label>About paragraph 2</label>
+        <textarea name="about_text_2"><%= settings.about_text_2 %></textarea>
+      </div>
+      <div class="field full">
+        <label>Mission</label>
+        <textarea name="mission"><%= settings.mission %></textarea>
+      </div>
+      <div class="field full">
+        <label>Vision</label>
+        <textarea name="vision"><%= settings.vision %></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Footer &amp; disclaimer</h2></div>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Footer description</label>
+        <textarea name="footer_text"><%= settings.footer_text %></textarea>
+      </div>
+      <div class="field full">
+        <label>Medical disclaimer</label>
+        <textarea name="medical_disclaimer"><%= settings.medical_disclaimer %></textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save all changes</button>
+  </div>
+</form>
+
+<%- include('partials/bottom') %>

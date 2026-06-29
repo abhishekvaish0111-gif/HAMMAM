@@ -1,0 +1,34 @@
+<%- include('partials/top') %>
+
+<div class="panel" style="max-width:560px">
+  <div class="panel-head"><h2>My account</h2></div>
+  <form method="POST" action="/admin/account">
+    <div class="section-label">Profile</div>
+    <div class="field">
+      <label>Display name</label>
+      <input type="text" name="name" value="<%= user.name %>" />
+    </div>
+    <div class="field">
+      <label>Username <span class="hint">(used to log in)</span></label>
+      <input type="text" name="username" value="<%= user.username %>" autocomplete="username" />
+    </div>
+
+    <div class="section-label">Change password <span class="hint" style="text-transform:none; letter-spacing:0; color:var(--muted); font-weight:400">— leave blank to keep your current password</span></div>
+    <div class="field">
+      <label>Current password</label>
+      <input type="password" name="current_password" autocomplete="current-password" />
+    </div>
+    <div class="field">
+      <label>New password</label>
+      <input type="password" name="new_password" autocomplete="new-password" />
+    </div>
+    <div class="field">
+      <label>Confirm new password</label>
+      <input type="password" name="confirm_password" autocomplete="new-password" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save account</button>
+  </form>
+</div>
+
+<%- include('partials/bottom') %>
